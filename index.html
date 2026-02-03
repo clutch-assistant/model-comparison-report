@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Model Comparison: MiniMax vs Qwen3-Coder-Next</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-red: #ef4444;
+            --accent-yellow: #eab308;
+            --accent-purple: #a855f7;
+            --border-color: #475569;
+            --minimax-color: #f97316;
+            --qwen-color: #06b6d4;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            border-bottom: 1px solid var(--border-color);
+            padding: 24px 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--minimax-color), var(--qwen-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+        }
+
+        .meta-info {
+            display: flex;
+            gap: 24px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .meta-info span {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--bg-secondary);
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--border-color);
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            border-radius: 8px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            background: var(--accent-blue);
+            color: white;
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 32px 0;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Section */
+        .section {
+            margin-bottom: 48px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .section-title .icon {
+            font-size: 1.25rem;
+        }
+
+        /* Cards */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+
+        .card-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-minimax {
+            background: rgba(249, 115, 22, 0.2);
+            color: var(--minimax-color);
+        }
+
+        .badge-qwen {
+            background: rgba(6, 182, 212, 0.2);
+            color: var(--qwen-color);
+        }
+
+        .badge-winner {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .stat-minimax .stat-value { color: var(--minimax-color); }
+        .stat-qwen .stat-value { color: var(--qwen-color); }
+
+        /* Comparison Table */
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 16px 20px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .comparison-table th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+        }
+
+        .comparison-table th:nth-child(2) {
+            color: var(--minimax-color);
+        }
+
+        .comparison-table th:nth-child(3) {
+            color: var(--qwen-color);
+        }
+
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .comparison-table tr:hover td {
+            background: var(--bg-tertiary);
+        }
+
+        .feature-name {
+            font-weight: 500;
+        }
+
+        .has-feature {
+            color: var(--accent-green);
+        }
+
+        .no-feature {
+            color: var(--accent-red);
+        }
+
+        .partial-feature {
+            color: var(--accent-yellow);
+        }
+
+        /* Code Block */
+        .code-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-top: 16px;
+        }
+
+        @media (max-width: 1024px) {
+            .code-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .code-block {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .code-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .code-filename {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: monospace;
+        }
+
+        .code-block pre {
+            margin: 0;
+            padding: 16px;
+            overflow-x: auto;
+            font-size: 0.8rem;
+            line-height: 1.5;
+        }
+
+        .code-block pre code {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+        }
+
+        /* Bug Card */
+        .bug-card {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(239, 68, 68, 0.05));
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .bug-card .card-header {
+            color: var(--accent-red);
+        }
+
+        .fix-card {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(34, 197, 94, 0.05));
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .fix-card .card-header {
+            color: var(--accent-green);
+        }
+
+        /* Winner Banner */
+        .winner-banner {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(34, 197, 94, 0.05));
+            border: 2px solid var(--accent-green);
+            border-radius: 16px;
+            padding: 32px;
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .winner-banner h2 {
+            font-size: 1.5rem;
+            color: var(--accent-green);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .winner-banner p {
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Score Bars */
+        .score-section {
+            margin-bottom: 32px;
+        }
+
+        .score-item {
+            margin-bottom: 20px;
+        }
+
+        .score-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.875rem;
+        }
+
+        .score-bar-container {
+            height: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .score-bar {
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+
+        .score-bar.minimax {
+            background: var(--minimax-color);
+        }
+
+        .score-bar.qwen {
+            background: var(--qwen-color);
+        }
+
+        /* UI Preview Placeholder */
+        .ui-preview {
+            background: var(--bg-tertiary);
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .ui-preview-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+        }
+
+        /* Checklist */
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .checklist li:last-child {
+            border-bottom: none;
+        }
+
+        .check-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .check-pass {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+        }
+
+        .check-fail {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+
+        .check-warn {
+            background: rgba(234, 179, 8, 0.2);
+            color: var(--accent-yellow);
+        }
+
+        /* Inline Code */
+        code:not(pre code) {
+            background: var(--bg-tertiary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.875em;
+            font-family: 'Monaco', 'Menlo', monospace;
+            color: var(--accent-purple);
+        }
+
+        /* Lists */
+        ul.feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        ul.feature-list li {
+            padding: 8px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        ul.feature-list li::before {
+            content: '→';
+            color: var(--accent-blue);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header .container {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .meta-info {
+                justify-content: center;
+                flex-wrap: wrap;
+            }
+
+            .tabs {
+                padding: 12px;
+            }
+
+            .tab {
+                padding: 10px 16px;
+                font-size: 0.85rem;
+            }
+
+            .comparison-table {
+                font-size: 0.875rem;
+            }
+
+            .comparison-table th,
+            .comparison-table td {
+                padding: 12px;
+            }
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 32px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border-color);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -28px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            border: 2px solid var(--bg-primary);
+        }
+
+        .timeline-time {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .timeline-content {
+            background: var(--bg-secondary);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Pro/Con Lists */
+        .pro-con-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .pro-con-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .pros, .cons {
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .pros {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .cons {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .pros h4 {
+            color: var(--accent-green);
+            margin-bottom: 12px;
+        }
+
+        .cons h4 {
+            color: var(--accent-red);
+            margin-bottom: 12px;
+        }
+
+        .pros ul, .cons ul {
+            list-style: none;
+        }
+
+        .pros li, .cons li {
+            padding: 6px 0;
+        }
+
+        .pros li::before {
+            content: '✓ ';
+            color: var(--accent-green);
+        }
+
+        .cons li::before {
+            content: '✗ ';
+            color: var(--accent-red);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 24px 0;
+            margin-top: 48px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="logo">
+                <span class="logo-icon">⚔️</span>
+                <h1>MiniMax vs Qwen3-Coder-Next</h1>
+            </div>
+            <div class="meta-info">
+                <span>📅 Feb 3, 2026</span>
+                <span>📁 Notes App Task</span>
+                <span>🏆 Qwen Wins</span>
+            </div>
+        </div>
+    </header>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="technical">Technical Breakdown</button>
+        <button class="tab" data-tab="quality">Code Quality</button>
+        <button class="tab" data-tab="ui">UI/UX Comparison</button>
+        <button class="tab" data-tab="features">Features Matrix</button>
+    </nav>
+
+    <main class="container">
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="winner-banner">
+                <h2>🏆 Winner: Qwen3-Coder-Next</h2>
+                <p>Despite being over 2x faster, Qwen delivered a more polished, bug-free implementation with better code organization and modern patterns.</p>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📊</span> Key Metrics</h2>
+                <div class="stats-grid">
+                    <div class="stat-card stat-qwen">
+                        <div class="stat-value">5m 57s</div>
+                        <div class="stat-label">Qwen Completion Time</div>
+                    </div>
+                    <div class="stat-card stat-minimax">
+                        <div class="stat-value">13m 18s</div>
+                        <div class="stat-label">MiniMax Completion Time</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">2.2x</div>
+                        <div class="stat-label">Speed Difference</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">1</div>
+                        <div class="stat-label">Critical Bug (MiniMax)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📈</span> Score Breakdown</h2>
+                <div class="score-section">
+                    <div class="score-item">
+                        <div class="score-header">
+                            <span>Speed</span>
+                            <span>Qwen: 95 | MiniMax: 45</span>
+                        </div>
+                        <div class="score-bar-container">
+                            <div class="score-bar qwen" style="width: 68%"></div>
+                            <div class="score-bar minimax" style="width: 32%"></div>
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-header">
+                            <span>Code Quality</span>
+                            <span>Qwen: 85 | MiniMax: 75</span>
+                        </div>
+                        <div class="score-bar-container">
+                            <div class="score-bar qwen" style="width: 53%"></div>
+                            <div class="score-bar minimax" style="width: 47%"></div>
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-header">
+                            <span>Bug-Free Execution</span>
+                            <span>Qwen: 100 | MiniMax: 60</span>
+                        </div>
+                        <div class="score-bar-container">
+                            <div class="score-bar qwen" style="width: 62%"></div>
+                            <div class="score-bar minimax" style="width: 38%"></div>
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-header">
+                            <span>Feature Completeness</span>
+                            <span>Qwen: 90 | MiniMax: 90</span>
+                        </div>
+                        <div class="score-bar-container">
+                            <div class="score-bar qwen" style="width: 50%"></div>
+                            <div class="score-bar minimax" style="width: 50%"></div>
+                        </div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-header">
+                            <span>UI/UX Design</span>
+                            <span>Qwen: 80 | MiniMax: 85</span>
+                        </div>
+                        <div class="score-bar-container">
+                            <div class="score-bar qwen" style="width: 48%"></div>
+                            <div class="score-bar minimax" style="width: 52%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📁</span> Code Statistics</h2>
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Metric</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Backend Lines (app.py)</td>
+                            <td>296 lines</td>
+                            <td>273 lines</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Frontend Lines</td>
+                            <td>385 lines (JS) + ~500 (CSS/HTML)</td>
+                            <td>833 lines (single file)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">File Organization</td>
+                            <td>Separated (templates/, static/css/, static/js/)</td>
+                            <td>Single static/index.html</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Git Commits</td>
+                            <td>3 commits</td>
+                            <td>1 commit</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">External Dependencies</td>
+                            <td>Flask only</td>
+                            <td>Flask + Flask-CORS</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🎯</span> Final Recommendation</h2>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Use Qwen3-Coder-Next When:</span>
+                            <span class="card-badge badge-winner">Recommended</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Speed is critical (2x+ faster)</li>
+                            <li>You need reliable, bug-free output</li>
+                            <li>Modern patterns like CORS and UUID are needed</li>
+                            <li>Proper Flask context management is required</li>
+                            <li>You want proper request-scoped DB connections</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Use MiniMax When:</span>
+                            <span class="card-badge badge-minimax">Consider</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Better file separation is preferred</li>
+                            <li>More polished UI interactions are needed</li>
+                            <li>Modal-based editing is desired</li>
+                            <li>You can fix minor bugs in generated code</li>
+                            <li>Local development without API costs</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Tab -->
+        <div id="technical" class="tab-content">
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔧</span> Backend Architecture</h2>
+                
+                <h3 style="margin: 24px 0 16px; font-size: 1.125rem;">ID Strategy</h3>
+                <div class="code-comparison">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--minimax-color);">
+                                🟠 MiniMax
+                            </span>
+                            <span class="code-filename">Integer Auto-increment</span>
+                        </div>
+                        <pre><code class="language-python">cursor.execute('''
+    CREATE TABLE IF NOT EXISTS notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        ...
+    )
+''')
+
+# Usage
+note_id = cursor.lastrowid</code></pre>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--qwen-color);">
+                                🔵 Qwen3
+                            </span>
+                            <span class="code-filename">UUID Primary Key</span>
+                        </div>
+                        <pre><code class="language-python">import uuid
+
+cursor.execute('''
+    CREATE TABLE IF NOT EXISTS notes (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        ...
+    )
+''')
+
+# Usage
+note_id = str(uuid.uuid4())</code></pre>
+                    </div>
+                </div>
+                <p style="margin-top: 16px; color: var(--text-secondary); font-size: 0.9rem;">
+                    <strong>Analysis:</strong> UUID approach is more production-ready (no sequential enumeration, better for distributed systems). Integer IDs are simpler but expose creation order.
+                </p>
+
+                <h3 style="margin: 32px 0 16px; font-size: 1.125rem;">Tag Storage</h3>
+                <div class="code-comparison">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--minimax-color);">
+                                🟠 MiniMax
+                            </span>
+                            <span class="code-filename">JSON String</span>
+                        </div>
+                        <pre><code class="language-python"># Storage
+tags TEXT DEFAULT '[]'
+
+# Save: json.dumps(tags)
+# Load: json.loads(data['tags'])
+
+# Query
+'WHERE tags LIKE ?'
+f'%"{tag_filter}"%'</code></pre>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--qwen-color);">
+                                🔵 Qwen3
+                            </span>
+                            <span class="code-filename">Comma-Separated</span>
+                        </div>
+                        <pre><code class="language-python"># Storage
+tags TEXT  # "work,personal,ideas"
+
+# Save: ','.join(tags)
+# Load: tag_str.split(',')
+
+# Query
+'WHERE tags LIKE ?'
+f'%{tag}%'</code></pre>
+                    </div>
+                </div>
+                <p style="margin-top: 16px; color: var(--text-secondary); font-size: 0.9rem;">
+                    <strong>Analysis:</strong> Both approaches have trade-offs. JSON is more structured but heavier. Comma-separated is simpler but can have edge cases with tags containing commas.
+                </p>
+
+                <h3 style="margin: 32px 0 16px; font-size: 1.125rem;">Database Connection Management</h3>
+                <div class="code-comparison">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--minimax-color);">
+                                🟠 MiniMax
+                            </span>
+                            <span class="code-filename">Per-call connections</span>
+                        </div>
+                        <pre><code class="language-python">def get_db():
+    """Get database connection."""
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+# Each endpoint:
+conn = get_db()
+cursor = conn.cursor()
+# ... do work ...
+conn.close()  # Manual close</code></pre>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--qwen-color);">
+                                🔵 Qwen3
+                            </span>
+                            <span class="code-filename">Flask g context</span>
+                        </div>
+                        <pre><code class="language-python">def get_db():
+    """Request-scoped connection."""
+    if 'db' not in g:
+        g.db = sqlite3.connect(DATABASE)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute('PRAGMA foreign_keys = ON')
+    return g.db
+
+@app.teardown_appcontext
+def close_db(error):
+    db = g.pop('db', None)
+    if db is not None:
+        db.close()</code></pre>
+                    </div>
+                </div>
+                <p style="margin-top: 16px; color: var(--text-secondary); font-size: 0.9rem;">
+                    <strong>Analysis:</strong> Qwen's approach is the Flask-recommended pattern. Request-scoped connections prevent resource leaks and are more efficient. Also enables PRAGMA settings.
+                </p>
+
+                <h3 style="margin: 32px 0 16px; font-size: 1.125rem;">CORS and Security</h3>
+                <div class="code-comparison">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--minimax-color);">
+                                🟠 MiniMax
+                            </span>
+                            <span class="code-filename">No CORS</span>
+                        </div>
+                        <pre><code class="language-python">from flask import Flask, request, jsonify
+
+app = Flask(__name__, 
+            static_folder='static',
+            static_url_path='/static')
+
+# No CORS configuration
+# Works for same-origin only</code></pre>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--qwen-color);">
+                                🔵 Qwen3
+                            </span>
+                            <span class="code-filename">Flask-CORS</span>
+                        </div>
+                        <pre><code class="language-python">from flask import Flask, request, jsonify, g
+from flask_cors import CORS
+
+app = Flask(__name__, 
+            static_folder='static', 
+            static_url_path='')
+CORS(app)  # Enable CORS for all routes
+
+# Allows cross-origin API access</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🎨</span> Frontend Architecture</h2>
+                
+                <h3 style="margin: 24px 0 16px; font-size: 1.125rem;">File Structure</h3>
+                <div class="code-comparison">
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--minimax-color);">
+                                🟠 MiniMax Structure
+                            </span>
+                        </div>
+                        <pre><code class="language-text">model-test-minimax/
+├── app.py
+├── notes.db
+├── templates/
+│   └── index.html
+└── static/
+    ├── css/
+    │   └── style.css (500+ lines)
+    └── js/
+        └── app.js (385 lines)</code></pre>
+                    </div>
+                    <div class="code-block">
+                        <div class="code-header">
+                            <span class="code-title" style="color: var(--qwen-color);">
+                                🔵 Qwen3 Structure
+                            </span>
+                        </div>
+                        <pre><code class="language-text">model-test-qwen/
+├── app.py
+├── notes.db
+├── requirements.txt
+└── static/
+    └── index.html (833 lines)
+        ├── &lt;style&gt; (inline CSS)
+        └── &lt;script&gt; (inline JS)</code></pre>
+                    </div>
+                </div>
+                <p style="margin-top: 16px; color: var(--text-secondary); font-size: 0.9rem;">
+                    <strong>Analysis:</strong> MiniMax has better separation of concerns (separate CSS/JS files). Qwen's single-file approach is simpler to deploy but harder to maintain for larger apps.
+                </p>
+
+                <h3 style="margin: 32px 0 16px; font-size: 1.125rem;">UI Interaction Pattern</h3>
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">MiniMax: Modal-Based</span>
+                            <span class="card-badge badge-minimax">MiniMax</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Click "New Note" → Opens centered modal</li>
+                            <li>Edit button → Same modal with populated data</li>
+                            <li>Overlay dims background</li>
+                            <li>More familiar desktop UX pattern</li>
+                            <li>Keyboard shortcut: Ctrl+N opens modal</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Qwen3: Sidebar Form</span>
+                            <span class="card-badge badge-qwen">Qwen</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Always-visible form in left sidebar</li>
+                            <li>Edit populates sidebar (scrolls to top)</li>
+                            <li>No overlay - notes always visible</li>
+                            <li>More efficient for rapid note-taking</li>
+                            <li>Keyboard shortcut: Ctrl+N focuses form</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Code Quality Tab -->
+        <div id="quality" class="tab-content">
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🐛</span> Critical Bug Found</h2>
+                
+                <div class="card bug-card" style="margin-bottom: 24px;">
+                    <div class="card-header">
+                        <span class="card-title">🚨 MiniMax: Undefined Function Bug</span>
+                        <span class="card-badge badge-minimax">MiniMax</span>
+                    </div>
+                    <p style="margin: 16px 0; color: var(--text-secondary);">
+                        The MiniMax implementation has a critical bug that causes a 500 error on the index route:
+                    </p>
+                    <div class="code-block" style="margin-top: 16px;">
+                        <div class="code-header">
+                            <span class="code-title">Bug Location</span>
+                            <span class="code-filename">app.py:59</span>
+                        </div>
+                        <pre><code class="language-python"># Line 10: Imports send_from_directory
+from flask import Flask, request, jsonify, send_from_directory
+
+# Line 59: Uses non-existent send_from_static_files
+@app.route('/')
+def index():
+    """Serve the main HTML page."""
+    return send_from_static_files('.', 'index.html')  # ❌ BUG!</code></pre>
+                    </div>
+                </div>
+
+                <div class="card fix-card">
+                    <div class="card-header">
+                        <span class="card-title">✅ The Fix</span>
+                    </div>
+                    <div class="code-block" style="margin-top: 16px;">
+                        <div class="code-header">
+                            <span class="code-title">Corrected Code</span>
+                        </div>
+                        <pre><code class="language-python">@app.route('/')
+def index():
+    """Serve the main HTML page."""
+    # Option 1: Use send_from_directory
+    return send_from_directory('templates', 'index.html')
+    
+    # Option 2: Use render_template (if using Jinja)
+    # return render_template('index.html')</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">✅</span> Production Readiness Checklist</h2>
+                
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">MiniMax</span>
+                            <span class="card-badge badge-minimax">6/10</span>
+                        </div>
+                        <ul class="checklist">
+                            <li>
+                                <span class="check-icon check-fail">✗</span>
+                                <span>Works out of box (has critical bug)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Input validation on title</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Error handling with try/except</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-warn">⚠</span>
+                                <span>DB connections (manual close)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-fail">✗</span>
+                                <span>CORS support (not included)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>XSS protection (escapeHtml)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Responsive design</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Loading states</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Qwen3</span>
+                            <span class="card-badge badge-winner">9/10</span>
+                        </div>
+                        <ul class="checklist">
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Works out of box (no bugs)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Input validation on title</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Error handling with try/except</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>DB connections (Flask g context)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>CORS support (Flask-CORS)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>XSS protection (escapeHtml)</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Responsive design</span>
+                            </li>
+                            <li>
+                                <span class="check-icon check-pass">✓</span>
+                                <span>Loading states</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📝</span> Best Practices Comparison</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Practice</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Docstrings</td>
+                            <td class="has-feature">✓ All functions documented</td>
+                            <td class="has-feature">✓ All functions documented</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Type Hints</td>
+                            <td class="no-feature">✗ None</td>
+                            <td class="no-feature">✗ None</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Error Messages</td>
+                            <td class="has-feature">✓ Descriptive JSON errors</td>
+                            <td class="has-feature">✓ Descriptive JSON errors</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">HTTP Status Codes</td>
+                            <td class="has-feature">✓ Proper (201, 400, 404, 500)</td>
+                            <td class="has-feature">✓ Proper (201, 400, 404, 500)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">SQL Injection Protection</td>
+                            <td class="has-feature">✓ Parameterized queries</td>
+                            <td class="has-feature">✓ Parameterized queries</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Request Context Management</td>
+                            <td class="partial-feature">⚠ Manual connection handling</td>
+                            <td class="has-feature">✓ Flask g + teardown</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">requirements.txt</td>
+                            <td class="no-feature">✗ Missing</td>
+                            <td class="has-feature">✓ Included</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">README.md</td>
+                            <td class="has-feature">✓ Comprehensive</td>
+                            <td class="has-feature">✓ Comprehensive</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- UI/UX Tab -->
+        <div id="ui" class="tab-content">
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🖥️</span> Application Screenshots</h2>
+                <p style="margin-bottom: 24px; color: var(--text-secondary);">
+                    To view live demos, start both applications:
+                </p>
+                <div class="code-block" style="margin-bottom: 24px;">
+                    <div class="code-header">
+                        <span class="code-title">Start Commands</span>
+                    </div>
+                    <pre><code class="language-bash"># Terminal 1 - MiniMax (port 5001)
+cd ~/openclaw-brain/projects/model-test-minimax
+python3 app.py
+
+# Terminal 2 - Qwen3 (port 5002)  
+cd ~/openclaw-brain/projects/model-test-qwen
+python3 app.py</code></pre>
+                </div>
+                
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">MiniMax Notes App</span>
+                            <span class="card-badge badge-minimax">Port 5001</span>
+                        </div>
+                        <div class="ui-preview">
+                            <div class="ui-preview-icon">🟠</div>
+                            <p>http://localhost:5001</p>
+                            <p style="font-size: 0.8rem; margin-top: 8px;">⚠️ Note: Returns 500 error due to bug</p>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Qwen3 Notes App</span>
+                            <span class="card-badge badge-qwen">Port 5002</span>
+                        </div>
+                        <div class="ui-preview">
+                            <div class="ui-preview-icon">🔵</div>
+                            <p>http://localhost:5002</p>
+                            <p style="font-size: 0.8rem; margin-top: 8px;">✓ Works correctly</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🎨</span> Visual Design Comparison</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Aspect</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Color Scheme</td>
+                            <td>Blue primary (#4a6fa5), Light background</td>
+                            <td>Indigo primary (#4f46e5), Light gray background</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Typography</td>
+                            <td>System fonts, clean hierarchy</td>
+                            <td>System fonts, clean hierarchy</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Card Design</td>
+                            <td>Rounded corners (16px), subtle shadows</td>
+                            <td>Rounded corners (12px), minimal shadows</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Layout</td>
+                            <td>Grid-based notes, sticky header</td>
+                            <td>Two-column (sidebar + grid), sticky header</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Animations</td>
+                            <td>Modal slide-in, hover transforms</td>
+                            <td>Toast slide-in, hover shadows</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Empty State</td>
+                            <td>Emoji icon + CTA button</td>
+                            <td>Text message + link</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔄</span> Interaction Patterns</h2>
+                
+                <div class="pro-con-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="color: var(--minimax-color);">MiniMax: Modal Pattern</span>
+                        </div>
+                        <div class="pros" style="margin-top: 16px;">
+                            <h4>Pros</h4>
+                            <ul>
+                                <li>Focused editing experience</li>
+                                <li>Clear visual separation</li>
+                                <li>Familiar desktop pattern</li>
+                                <li>Better for complex forms</li>
+                            </ul>
+                        </div>
+                        <div class="cons" style="margin-top: 16px;">
+                            <h4>Cons</h4>
+                            <ul>
+                                <li>Extra click to start creating</li>
+                                <li>Can't see notes while editing</li>
+                                <li>More code to manage modal state</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title" style="color: var(--qwen-color);">Qwen3: Sidebar Pattern</span>
+                        </div>
+                        <div class="pros" style="margin-top: 16px;">
+                            <h4>Pros</h4>
+                            <ul>
+                                <li>Always ready for input</li>
+                                <li>Can reference notes while writing</li>
+                                <li>Faster for rapid entry</li>
+                                <li>Simpler state management</li>
+                            </ul>
+                        </div>
+                        <div class="cons" style="margin-top: 16px;">
+                            <h4>Cons</h4>
+                            <ul>
+                                <li>Takes up screen real estate</li>
+                                <li>Less focused experience</li>
+                                <li>May feel cluttered on mobile</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📱</span> Responsive Design</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Breakpoint</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Desktop (≥1200px)</td>
+                            <td>Multi-column grid, sticky header</td>
+                            <td>2-column layout (350px sidebar + grid)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Tablet (≥768px)</td>
+                            <td>2-column grid, modal adjusts</td>
+                            <td>Single column, form above notes</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Mobile (&lt;768px)</td>
+                            <td>Single column, actions always visible</td>
+                            <td>Single column, form at top</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Touch Targets</td>
+                            <td class="has-feature">✓ Adequate (32px+ buttons)</td>
+                            <td class="has-feature">✓ Adequate (touch-friendly)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Features Tab -->
+        <div id="features" class="tab-content">
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔌</span> API Endpoints</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Endpoint</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name"><code>GET /</code></td>
+                            <td class="no-feature">✗ Returns 500 (bug)</td>
+                            <td class="has-feature">✓ Serves index.html</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>GET /api/notes</code></td>
+                            <td class="has-feature">✓ List all notes</td>
+                            <td class="has-feature">✓ List all notes</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>POST /api/notes</code></td>
+                            <td class="has-feature">✓ Create note</td>
+                            <td class="has-feature">✓ Create note</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>GET /api/notes/:id</code></td>
+                            <td class="has-feature">✓ Get single note</td>
+                            <td class="has-feature">✓ Get single note</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>PUT /api/notes/:id</code></td>
+                            <td class="has-feature">✓ Update note</td>
+                            <td class="has-feature">✓ Update note</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>DELETE /api/notes/:id</code></td>
+                            <td class="has-feature">✓ Delete note</td>
+                            <td class="has-feature">✓ Delete note</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><code>GET /api/tags</code></td>
+                            <td class="has-feature">✓ List unique tags</td>
+                            <td class="has-feature">✓ List unique tags</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Tag Filter (query param)</td>
+                            <td class="has-feature">✓ <code>?tag=work</code></td>
+                            <td class="has-feature">✓ <code>?tag=work</code></td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Search (query param)</td>
+                            <td class="has-feature">✓ <code>?q=search</code></td>
+                            <td class="has-feature">✓ <code>?search=term</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🎯</span> Frontend Features</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Feature</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Create Notes</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Edit Notes</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Delete Notes</td>
+                            <td class="has-feature">✓ (with confirmation)</td>
+                            <td class="has-feature">✓ (with confirmation)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Tag Support</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Tag Filter Dropdown</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Search</td>
+                            <td class="has-feature">✓ (debounced)</td>
+                            <td class="has-feature">✓ (debounced)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Toast Notifications</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Loading States</td>
+                            <td class="has-feature">✓ (spinner)</td>
+                            <td class="has-feature">✓ (text)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Empty State</td>
+                            <td class="has-feature">✓ (with CTA)</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Note Timestamps</td>
+                            <td class="has-feature">✓ (created + updated)</td>
+                            <td class="has-feature">✓ (created + updated)</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Clickable Tag Links</td>
+                            <td class="has-feature">✓</td>
+                            <td class="has-feature">✓</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">⌨️</span> Keyboard Shortcuts</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Shortcut</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name"><kbd>Ctrl</kbd> + <kbd>N</kbd></td>
+                            <td class="has-feature">✓ Open new note modal</td>
+                            <td class="has-feature">✓ Focus title input</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><kbd>Ctrl</kbd> + <kbd>F</kbd></td>
+                            <td class="has-feature">✓ Focus search (documented)</td>
+                            <td class="no-feature">✗ Not implemented</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name"><kbd>Escape</kbd></td>
+                            <td class="has-feature">✓ Close modal</td>
+                            <td class="has-feature">✓ Reset form</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">🔍</span> Search & Filter Capabilities</h2>
+                
+                <div class="cards-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">MiniMax Search</span>
+                            <span class="card-badge badge-minimax">MiniMax</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Client-side filtering after initial load</li>
+                            <li>Searches title and content</li>
+                            <li>300ms debounce on input</li>
+                            <li>Tag filter via dropdown</li>
+                            <li>Server-side tag filtering with <code>?tag=</code></li>
+                            <li>Server-side search with <code>?q=</code></li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">Qwen3 Search</span>
+                            <span class="card-badge badge-qwen">Qwen</span>
+                        </div>
+                        <ul class="feature-list">
+                            <li>Client-side filtering after initial load</li>
+                            <li>Searches title and content</li>
+                            <li>300ms debounce on input</li>
+                            <li>Tag filter via dropdown</li>
+                            <li>Server-side tag filtering with <code>?tag=</code></li>
+                            <li>Server-side search with <code>?search=</code></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2 class="section-title"><span class="icon">📊</span> Summary Matrix</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>MiniMax</th>
+                            <th>Qwen3</th>
+                            <th>Winner</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="feature-name">Speed</td>
+                            <td>13m 18s</td>
+                            <td>5m 57s</td>
+                            <td style="color: var(--qwen-color); font-weight: 600;">Qwen 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Bug-Free</td>
+                            <td class="no-feature">✗ Critical bug</td>
+                            <td class="has-feature">✓ Works perfectly</td>
+                            <td style="color: var(--qwen-color); font-weight: 600;">Qwen 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">File Organization</td>
+                            <td class="has-feature">Separated files</td>
+                            <td class="partial-feature">Single file</td>
+                            <td style="color: var(--minimax-color); font-weight: 600;">MiniMax 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">DB Patterns</td>
+                            <td class="partial-feature">Manual connections</td>
+                            <td class="has-feature">Flask g context</td>
+                            <td style="color: var(--qwen-color); font-weight: 600;">Qwen 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">CORS Support</td>
+                            <td class="no-feature">✗ None</td>
+                            <td class="has-feature">✓ Flask-CORS</td>
+                            <td style="color: var(--qwen-color); font-weight: 600;">Qwen 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">UI Polish</td>
+                            <td class="has-feature">More polished CSS</td>
+                            <td class="has-feature">Clean & functional</td>
+                            <td style="color: var(--minimax-color); font-weight: 600;">MiniMax 🏆</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">UX Pattern</td>
+                            <td>Modal-based</td>
+                            <td>Sidebar form</td>
+                            <td style="color: var(--text-muted);">Tie</td>
+                        </tr>
+                        <tr>
+                            <td class="feature-name">Overall</td>
+                            <td>6/10</td>
+                            <td>9/10</td>
+                            <td style="color: var(--accent-green); font-weight: 600;">Qwen 🏆</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Model Comparison Report • Generated Feb 3, 2026 • OpenClaw AI Analysis</p>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script>
+        // Tab Navigation
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // Update active tab
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update active content
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(tab.dataset.tab).classList.add('active');
+                
+                // Scroll to top of content
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        // Animate score bars on scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.width = entry.target.dataset.width || entry.target.style.width;
+                }
+            });
+        }, { threshold: 0.5 });
+
+        document.querySelectorAll('.score-bar').forEach(bar => {
+            observer.observe(bar);
+        });
+    </script>
+</body>
+</html>
