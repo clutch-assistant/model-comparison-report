@@ -83,4 +83,18 @@ MiniMax excels at:
 
 ---
 
+## GitHub Pages Deployment
+
+This comparison site is deployed to GitHub Pages:
+
+**View the live site:** https://jeffrayseyoung.github.io/model-comparison-report/
+
+### Deployment Steps (for reference)
+
+1. Create GitHub repository: `model-comparison-report`
+2. Push the contents to the main branch
+3. Enable GitHub Pages in repository Settings → Pages
+
+---
+
 *Generated: Feb 3, 2026*
