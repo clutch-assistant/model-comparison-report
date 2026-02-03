@@ -87,7 +87,7 @@ MiniMax excels at:
 
 This comparison site is deployed to GitHub Pages:
 
-**View the live site:** https://jeffrayseyoung.github.io/model-comparison-report/
+**View the live site:** https://clutch-assistant.github.io/model-comparison-report/
 
 ### Deployment Steps (for reference)
 
